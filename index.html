@@ -25,13 +25,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title-row">
-            <h1 class="brand-title">STR Cleaning</h1>
-            <span id="syncStatus" class="sync-badge is-connecting" title="สถานะการเชื่อมต่อ Firebase">
-              <span class="sync-dot" aria-hidden="true"></span>
-              <span id="syncStatusText">กำลังเชื่อมต่อ...</span>
-            </span>
-          </div>
+          <h1 class="brand-title">STR Cleaning</h1>
           <p class="brand-subtitle">ระบบบันทึกข้อมูลและติดตามงานทำความสะอาด</p>
         </div>
       </div>
@@ -323,6 +317,23 @@
       <div class="confirm-actions">
         <button type="button" id="cancelDeleteBtn" class="btn btn-secondary">ยกเลิก</button>
         <button type="button" id="confirmDeleteBtn" class="btn btn-danger">ลบรายการ</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Firebase Connection Error Modal -->
+  <dialog id="connectionErrorModal" class="confirm-dialog" aria-labelledby="connectionErrorTitle">
+    <div class="confirm-content">
+      <div class="error-modal-header">
+        <span class="error-modal-icon" aria-hidden="true">!</span>
+        <h3 id="connectionErrorTitle" class="confirm-title">ไม่สามารถเชื่อมต่อ Firebase ได้</h3>
+      </div>
+      <p id="connectionErrorMessage" class="confirm-message">
+        กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต หรือสิทธิ์การเข้าถึง Firestore Rules แล้วลองใหม่อีกครั้ง
+      </p>
+      <div class="confirm-actions">
+        <button type="button" id="closeConnectionErrorBtn" class="btn btn-secondary">ปิด</button>
+        <button type="button" id="retryConnectionBtn" class="btn btn-primary">ลองเชื่อมต่อใหม่</button>
       </div>
     </div>
   </dialog>

@@ -43,9 +43,6 @@ const recordsRef = collection(db, COLLECTION_NAME);
 // ===========================
 // DOM Elements
 // ===========================
-const syncStatusEl = document.getElementById('syncStatus');
-const syncStatusText = document.getElementById('syncStatusText');
-
 const openAddModalBtn = document.getElementById('openAddModalBtn');
 const emptyAddBtn = document.getElementById('emptyAddBtn');
 const exportCsvBtn = document.getElementById('exportCsvBtn');
@@ -98,6 +95,12 @@ const confirmMessage = document.getElementById('confirmMessage');
 const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
 const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
 
+// Connection Error Modal
+const connectionErrorModal = document.getElementById('connectionErrorModal');
+const connectionErrorMessage = document.getElementById('connectionErrorMessage');
+const closeConnectionErrorBtn = document.getElementById('closeConnectionErrorBtn');
+const retryConnectionBtn = document.getElementById('retryConnectionBtn');
+
 // Toast
 const toastEl = document.getElementById('toast');
 
@@ -111,14 +114,18 @@ let draftImages = []; // { name, url, publicId, blob, isUploaded }
 let pendingDeleteId = null;
 let isSaving = false;
 let toastTimer = null;
+let unsubscribeRecords = null;
 
 // ===========================
 // Utility Helpers
 // ===========================
-function setSyncStatus(state, text) {
-  syncStatusEl.classList.remove('is-connecting', 'is-online', 'is-error');
-  syncStatusEl.classList.add(`is-${state}`);
-  syncStatusText.textContent = text;
+function showConnectionError(detail = '') {
+  connectionErrorMessage.textContent = detail
+    ? `กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต หรือสิทธิ์ Firestore Rules (${detail})`
+    : 'กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต หรือสิทธิ์การเข้าถึง Firestore Rules แล้วลองใหม่อีกครั้ง';
+  if (!connectionErrorModal.open) {
+    connectionErrorModal.showModal();
+  }
 }
 
 function getTodayISO() {
@@ -791,12 +798,19 @@ function exportCSV() {
 // Firestore Real-time Subscription
 // ===========================
 function startRealtimeSync() {
-  setSyncStatus('connecting', 'กำลังเชื่อมต่อ...');
+  if (typeof unsubscribeRecords === 'function') {
+    unsubscribeRecords();
+    unsubscribeRecords = null;
+  }
+
   const q = query(recordsRef, orderBy('createdAtMs', 'asc'));
 
-  onSnapshot(
+  unsubscribeRecords = onSnapshot(
     q,
     (snapshot) => {
+      if (connectionErrorModal.open) {
+        connectionErrorModal.close();
+      }
       records = snapshot.docs.map((docSnap) => {
         const data = docSnap.data();
         const normalizedType = data.type === 'STR cleaning' ? TYPE_AIR_COMP : data.type;
@@ -806,13 +820,11 @@ function startRealtimeSync() {
           type: normalizedType,
         };
       });
-      setSyncStatus('online', 'ออนไลน์ (Firebase)');
       renderTable();
     },
     (err) => {
       console.error('Firestore listener error:', err);
-      setSyncStatus('error', 'เชื่อมต่อไม่ได้');
-      showToast('ไม่สามารถเชื่อมต่อ Firestore ได้ กรุณาตรวจสอบสิทธิ์ Rules หรืออินเทอร์เน็ต', 4500);
+      showConnectionError(err?.code || err?.message || '');
     }
   );
 }
@@ -863,6 +875,17 @@ confirmDeleteBtn.addEventListener('click', async () => {
 enableBackdropDismiss(recordModal);
 enableBackdropDismiss(lightboxModal);
 enableBackdropDismiss(confirmDeleteModal);
+enableBackdropDismiss(connectionErrorModal);
+
+closeConnectionErrorBtn.addEventListener('click', () => connectionErrorModal.close());
+retryConnectionBtn.addEventListener('click', () => {
+  connectionErrorModal.close();
+  startRealtimeSync();
+});
+
+window.addEventListener('offline', () => {
+  showConnectionError('อุปกรณ์ออฟไลน์');
+});
 
 filterPills.forEach((pill) => {
   pill.addEventListener('click', () => {
