@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="style.css?v=8" />
+  <link rel="stylesheet" href="style.css?v=9" />
 </head>
 <body>
   <!-- PTT Mission Graphic Background Layer -->
@@ -104,14 +104,18 @@
           <span class="tracker-label">STR air comp. cleaning</span>
           <span id="trackerAirStatus" class="tracker-status is-empty">ยังไม่มีข้อมูล</span>
         </div>
-        <div class="tracker-main">
-          <span id="trackerAirDays" class="tracker-days">-</span>
-          <span id="trackerAirMeta" class="tracker-meta">ยังไม่มีประวัติการล้าง</span>
+        <div class="tracker-counter-row">
+          <div class="tracker-counter">
+            <span id="trackerAirNum" class="tracker-num is-empty">-</span>
+            <span class="tracker-denom">/ <span id="airCompDaysLabel">15</span> วัน</span>
+          </div>
+          <span id="trackerAirSub" class="tracker-sub">ยังไม่มีประวัติการล้าง</span>
+        </div>
+        <div class="tracker-progress-track" aria-hidden="true">
+          <div id="trackerAirBar" class="tracker-progress-fill"></div>
         </div>
         <div class="tracker-footer">
-          <span class="tracker-cycle-label">
-            รอบแจ้งเตือน: <strong id="airCompDaysLabel">15</strong> วัน
-          </span>
+          <span id="trackerAirMeta" class="tracker-meta">ยังไม่มีประวัติการล้าง</span>
           <button
             type="button"
             class="cycle-open-btn"
@@ -127,14 +131,18 @@
           <span class="tracker-label">STR raw water cleaning</span>
           <span id="trackerRawStatus" class="tracker-status is-empty">ยังไม่มีข้อมูล</span>
         </div>
-        <div class="tracker-main">
-          <span id="trackerRawDays" class="tracker-days">-</span>
-          <span id="trackerRawMeta" class="tracker-meta">ยังไม่มีประวัติการล้าง</span>
+        <div class="tracker-counter-row">
+          <div class="tracker-counter">
+            <span id="trackerRawNum" class="tracker-num is-empty">-</span>
+            <span class="tracker-denom">/ <span id="rawWaterDaysLabel">15</span> วัน</span>
+          </div>
+          <span id="trackerRawSub" class="tracker-sub">ยังไม่มีประวัติการล้าง</span>
+        </div>
+        <div class="tracker-progress-track" aria-hidden="true">
+          <div id="trackerRawBar" class="tracker-progress-fill"></div>
         </div>
         <div class="tracker-footer">
-          <span class="tracker-cycle-label">
-            รอบแจ้งเตือน: <strong id="rawWaterDaysLabel">15</strong> วัน
-          </span>
+          <span id="trackerRawMeta" class="tracker-meta">ยังไม่มีประวัติการล้าง</span>
           <button
             type="button"
             class="cycle-open-btn"
@@ -548,6 +556,6 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="app.js?v=8"></script>
+  <script type="module" src="app.js?v=9"></script>
 </body>
 </html>

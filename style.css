@@ -466,22 +466,88 @@ body {
   color: var(--text-muted);
 }
 
-.tracker-main {
+.tracker-counter-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
+  margin-bottom: 10px;
 }
 
-.tracker-days {
-  font-size: 1.15rem;
-  font-weight: 700;
+.tracker-counter {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.tracker-num {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
   color: var(--primary-text);
 }
 
+.tracker-num.is-ok {
+  color: #0f766e;
+}
+
+.tracker-num.is-warn {
+  color: #b45309;
+}
+
+.tracker-num.is-overdue {
+  color: #dc2626;
+}
+
+.tracker-num.is-empty {
+  color: var(--text-muted);
+}
+
+.tracker-denom {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.tracker-sub {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.tracker-progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background-color: #e2e8f0;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+
+.tracker-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: var(--radius-full);
+  background-color: #10b981;
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.tracker-progress-fill.is-ok {
+  background-color: #10b981;
+}
+
+.tracker-progress-fill.is-warn {
+  background-color: #f59e0b;
+}
+
+.tracker-progress-fill.is-overdue {
+  background-color: #ef4444;
+}
+
 .tracker-meta {
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   color: var(--text-secondary);
 }
 
@@ -490,7 +556,6 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 10px;
   padding-top: 9px;
   border-top: 1px solid rgba(226, 232, 240, 0.85);
 }

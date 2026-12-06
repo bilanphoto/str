@@ -71,11 +71,15 @@ const filterPills = document.querySelectorAll('#extraFiltersPanel .filter-pill')
 // Tracker Cards
 const trackerAirComp = document.getElementById('trackerAirComp');
 const trackerAirStatus = document.getElementById('trackerAirStatus');
-const trackerAirDays = document.getElementById('trackerAirDays');
+const trackerAirNum = document.getElementById('trackerAirNum');
+const trackerAirSub = document.getElementById('trackerAirSub');
+const trackerAirBar = document.getElementById('trackerAirBar');
 const trackerAirMeta = document.getElementById('trackerAirMeta');
 const trackerRawWater = document.getElementById('trackerRawWater');
 const trackerRawStatus = document.getElementById('trackerRawStatus');
-const trackerRawDays = document.getElementById('trackerRawDays');
+const trackerRawNum = document.getElementById('trackerRawNum');
+const trackerRawSub = document.getElementById('trackerRawSub');
+const trackerRawBar = document.getElementById('trackerRawBar');
 const trackerRawMeta = document.getElementById('trackerRawMeta');
 const airCompDaysLabel = document.getElementById('airCompDaysLabel');
 const rawWaterDaysLabel = document.getElementById('rawWaterDaysLabel');
@@ -408,7 +412,19 @@ function getDaysSince(isoDate) {
   return Math.floor((today - target) / 86400000);
 }
 
-function updateTrackerCard(type, dueDays, cardEl, statusEl, daysEl, metaEl) {
+function addDaysToISO(isoDate, daysToAdd) {
+  if (!isoDate) return '';
+  const [y, m, d] = isoDate.split('-').map(Number);
+  if (!y || !m || !d) return '';
+  const dt = new Date(y, m - 1, d);
+  dt.setDate(dt.getDate() + daysToAdd);
+  const yy = dt.getFullYear();
+  const mm = String(dt.getMonth() + 1).padStart(2, '0');
+  const dd = String(dt.getDate()).padStart(2, '0');
+  return `${yy}-${mm}-${dd}`;
+}
+
+function updateTrackerCard(type, dueDays, cardEl, statusEl, numEl, subEl, barEl, metaEl) {
   cardEl.classList.toggle('is-selected', currentFilter === type);
   const matching = records
     .filter((r) => r.type === type && r.date)
@@ -419,55 +435,90 @@ function updateTrackerCard(type, dueDays, cardEl, statusEl, daysEl, metaEl) {
     });
 
   statusEl.classList.remove('is-ok', 'is-warn', 'is-overdue', 'is-empty');
+  numEl.classList.remove('is-ok', 'is-warn', 'is-overdue', 'is-empty');
+  barEl.classList.remove('is-ok', 'is-warn', 'is-overdue');
 
   if (matching.length === 0) {
     statusEl.classList.add('is-empty');
     statusEl.textContent = 'ยังไม่มีข้อมูล';
-    daysEl.textContent = '-';
+    numEl.classList.add('is-empty');
+    numEl.textContent = '-';
+    subEl.textContent = 'ยังไม่มีประวัติการล้าง';
+    barEl.style.width = '0%';
     metaEl.textContent = 'ยังไม่มีประวัติการล้าง';
     return;
   }
 
   const latest = matching[0];
   const diffDays = getDaysSince(latest.date);
+  // Day-1 counting: cleaning day = 1, next day = 2, etc.
+  const dayCount = diffDays === null ? null : Math.max(1, diffDays + 1);
   const warnThreshold = Math.max(1, Math.ceil(dueDays * 0.7));
 
-  if (diffDays === null) {
+  if (dayCount === null) {
     statusEl.classList.add('is-empty');
     statusEl.textContent = 'ไม่ทราบวันที่';
-    daysEl.textContent = '-';
+    numEl.classList.add('is-empty');
+    numEl.textContent = '-';
+    subEl.textContent = '-';
+    barEl.style.width = '0%';
   } else {
-    if (diffDays <= 0) {
-      daysEl.textContent = 'ล้างวันนี้';
-    } else if (diffDays === 1) {
-      daysEl.textContent = 'เมื่อวาน (1 วันที่แล้ว)';
-    } else {
-      daysEl.textContent = `${diffDays} วันที่แล้ว`;
-    }
+    numEl.textContent = String(dayCount);
+    const pct = Math.min(100, Math.round((dayCount / dueDays) * 100));
+    barEl.style.width = `${pct}%`;
 
-    if (diffDays >= dueDays) {
+    if (dayCount >= dueDays) {
       statusEl.classList.add('is-overdue');
-      statusEl.textContent = diffDays === dueDays ? `ครบกำหนด ${dueDays} วัน` : `เกินกำหนด (${dueDays} วัน)`;
-    } else if (diffDays >= warnThreshold) {
-      const remain = dueDays - diffDays;
+      numEl.classList.add('is-overdue');
+      barEl.classList.add('is-overdue');
+      statusEl.textContent =
+        dayCount === dueDays ? 'ครบกำหนดวันนี้' : `เกินกำหนด +${dayCount - dueDays} วัน`;
+      subEl.textContent = 'ควรล้างทันที';
+    } else if (dayCount >= warnThreshold) {
+      const remain = dueDays - dayCount;
       statusEl.classList.add('is-warn');
+      numEl.classList.add('is-warn');
+      barEl.classList.add('is-warn');
       statusEl.textContent = `ใกล้ครบ (อีก ${remain} วัน)`;
+      subEl.textContent = `${pct}% ของรอบ`;
     } else {
+      const remain = dueDays - dayCount;
       statusEl.classList.add('is-ok');
+      numEl.classList.add('is-ok');
+      barEl.classList.add('is-ok');
       statusEl.textContent = 'ปกติ';
+      subEl.textContent = dayCount === 1 ? 'ล้างวันนี้' : `เหลืออีก ${remain} วัน`;
     }
   }
 
-  const byText = latest.operator ? `โดย ${latest.operator}` : '';
-  const shiftText = latest.shift ? ` (Shift ${latest.shift})` : '';
-  metaEl.textContent = `ล่าสุด ${formatDateDisplay(latest.date)} ${byText}${shiftText}`.trim();
+  const nextDueISO = addDaysToISO(latest.date, Math.max(0, dueDays - 1));
+  const nextDueText = nextDueISO ? ` • ถัดไป ${formatDateDisplay(nextDueISO)}` : '';
+  metaEl.textContent = `ล่าสุด ${formatDateDisplay(latest.date)}${nextDueText}`;
 }
 
 function updateTrackers() {
   airCompDaysLabel.textContent = String(alertSettings.airCompDays);
   rawWaterDaysLabel.textContent = String(alertSettings.rawWaterDays);
-  updateTrackerCard(TYPE_AIR_COMP, alertSettings.airCompDays, trackerAirComp, trackerAirStatus, trackerAirDays, trackerAirMeta);
-  updateTrackerCard(TYPE_RAW_WATER, alertSettings.rawWaterDays, trackerRawWater, trackerRawStatus, trackerRawDays, trackerRawMeta);
+  updateTrackerCard(
+    TYPE_AIR_COMP,
+    alertSettings.airCompDays,
+    trackerAirComp,
+    trackerAirStatus,
+    trackerAirNum,
+    trackerAirSub,
+    trackerAirBar,
+    trackerAirMeta
+  );
+  updateTrackerCard(
+    TYPE_RAW_WATER,
+    alertSettings.rawWaterDays,
+    trackerRawWater,
+    trackerRawStatus,
+    trackerRawNum,
+    trackerRawSub,
+    trackerRawBar,
+    trackerRawMeta
+  );
 }
 
 function updateClearFiltersVisibility() {
