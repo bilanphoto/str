@@ -77,9 +77,20 @@ const trackerRawWater = document.getElementById('trackerRawWater');
 const trackerRawStatus = document.getElementById('trackerRawStatus');
 const trackerRawDays = document.getElementById('trackerRawDays');
 const trackerRawMeta = document.getElementById('trackerRawMeta');
-const airCompDaysInput = document.getElementById('airCompDaysInput');
-const rawWaterDaysInput = document.getElementById('rawWaterDaysInput');
-const cycleBtns = document.querySelectorAll('.cycle-btn');
+const airCompDaysLabel = document.getElementById('airCompDaysLabel');
+const rawWaterDaysLabel = document.getElementById('rawWaterDaysLabel');
+const cycleOpenBtns = document.querySelectorAll('.cycle-open-btn');
+
+// Alert Cycle Modal
+const alertCycleModal = document.getElementById('alertCycleModal');
+const alertCycleForm = document.getElementById('alertCycleForm');
+const alertCycleSubtitle = document.getElementById('alertCycleSubtitle');
+const alertCycleDaysInput = document.getElementById('alertCycleDaysInput');
+const alertCycleMinusBtn = document.getElementById('alertCycleMinusBtn');
+const alertCyclePlusBtn = document.getElementById('alertCyclePlusBtn');
+const closeAlertCycleBtn = document.getElementById('closeAlertCycleBtn');
+const cancelAlertCycleBtn = document.getElementById('cancelAlertCycleBtn');
+const cyclePresetBtns = document.querySelectorAll('.cycle-preset-btn');
 
 // Print Header
 const printDateText = document.getElementById('printDateText');
@@ -159,6 +170,7 @@ let currentDateTo = '';
 let currentSearch = '';
 let draftImages = []; // { name, url, publicId, blob, isUploaded }
 let pendingDeleteId = null;
+let activeAlertCycleKey = 'airCompDays';
 let isSaving = false;
 let toastTimer = null;
 let saveSettingsTimer = null;
@@ -190,8 +202,6 @@ function persistAlertSettings(nextSettings) {
     airCompDays: clampAlertDays(nextSettings.airCompDays, DEFAULT_ALERT_DAYS.airCompDays),
     rawWaterDays: clampAlertDays(nextSettings.rawWaterDays, DEFAULT_ALERT_DAYS.rawWaterDays),
   };
-  airCompDaysInput.value = String(alertSettings.airCompDays);
-  rawWaterDaysInput.value = String(alertSettings.rawWaterDays);
 
   try {
     localStorage.setItem(ALERT_SETTINGS_STORAGE_KEY, JSON.stringify(alertSettings));
@@ -215,7 +225,7 @@ function persistAlertSettings(nextSettings) {
     } catch (err) {
       console.error('Failed to sync alert settings:', err);
     }
-  }, 350);
+  }, 200);
 }
 
 // ===========================
@@ -454,8 +464,8 @@ function updateTrackerCard(type, dueDays, cardEl, statusEl, daysEl, metaEl) {
 }
 
 function updateTrackers() {
-  airCompDaysInput.value = String(alertSettings.airCompDays);
-  rawWaterDaysInput.value = String(alertSettings.rawWaterDays);
+  airCompDaysLabel.textContent = String(alertSettings.airCompDays);
+  rawWaterDaysLabel.textContent = String(alertSettings.rawWaterDays);
   updateTrackerCard(TYPE_AIR_COMP, alertSettings.airCompDays, trackerAirComp, trackerAirStatus, trackerAirDays, trackerAirMeta);
   updateTrackerCard(TYPE_RAW_WATER, alertSettings.rawWaterDays, trackerRawWater, trackerRawStatus, trackerRawDays, trackerRawMeta);
 }
@@ -1127,13 +1137,28 @@ function setTypeFilter(typeValue) {
   renderTable();
 }
 
+function syncAlertPresetHighlight() {
+  const val = clampAlertDays(alertCycleDaysInput.value, 15);
+  cyclePresetBtns.forEach((btn) => {
+    btn.classList.toggle('is-active', parseInt(btn.dataset.presetDays || '0', 10) === val);
+  });
+}
+
+function openAlertCycleModal(key) {
+  activeAlertCycleKey = key;
+  alertCycleSubtitle.textContent = key === 'rawWaterDays' ? TYPE_RAW_WATER : TYPE_AIR_COMP;
+  alertCycleDaysInput.value = String(alertSettings[key] || 15);
+  syncAlertPresetHighlight();
+  alertCycleModal.showModal();
+}
+
 trackerAirComp.addEventListener('click', (e) => {
-  if (e.target.closest('.cycle-stepper')) return;
+  if (e.target.closest('.cycle-open-btn')) return;
   setTypeFilter(currentFilter === TYPE_AIR_COMP ? 'all' : TYPE_AIR_COMP);
 });
 
 trackerAirComp.addEventListener('keydown', (e) => {
-  if (e.target.closest('.cycle-stepper')) return;
+  if (e.target.closest('.cycle-open-btn')) return;
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault();
     setTypeFilter(currentFilter === TYPE_AIR_COMP ? 'all' : TYPE_AIR_COMP);
@@ -1141,38 +1166,54 @@ trackerAirComp.addEventListener('keydown', (e) => {
 });
 
 trackerRawWater.addEventListener('click', (e) => {
-  if (e.target.closest('.cycle-stepper')) return;
+  if (e.target.closest('.cycle-open-btn')) return;
   setTypeFilter(currentFilter === TYPE_RAW_WATER ? 'all' : TYPE_RAW_WATER);
 });
 
 trackerRawWater.addEventListener('keydown', (e) => {
-  if (e.target.closest('.cycle-stepper')) return;
+  if (e.target.closest('.cycle-open-btn')) return;
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault();
     setTypeFilter(currentFilter === TYPE_RAW_WATER ? 'all' : TYPE_RAW_WATER);
   }
 });
 
-cycleBtns.forEach((btn) => {
+cycleOpenBtns.forEach((btn) => {
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
     const key = btn.dataset.cycleTarget;
-    const delta = parseInt(btn.dataset.delta || '0', 10);
-    if (!key || !delta) return;
-    const nextVal = clampAlertDays((alertSettings[key] || 15) + delta);
-    persistAlertSettings({ ...alertSettings, [key]: nextVal });
+    if (key) openAlertCycleModal(key);
   });
 });
 
-[
-  { el: airCompDaysInput, key: 'airCompDays' },
-  { el: rawWaterDaysInput, key: 'rawWaterDays' },
-].forEach(({ el, key }) => {
-  el.addEventListener('click', (e) => e.stopPropagation());
-  el.addEventListener('change', () => {
-    const nextVal = clampAlertDays(el.value, alertSettings[key]);
-    persistAlertSettings({ ...alertSettings, [key]: nextVal });
+alertCycleMinusBtn.addEventListener('click', () => {
+  alertCycleDaysInput.value = String(clampAlertDays(parseInt(alertCycleDaysInput.value || '15', 10) - 1));
+  syncAlertPresetHighlight();
+});
+
+alertCyclePlusBtn.addEventListener('click', () => {
+  alertCycleDaysInput.value = String(clampAlertDays(parseInt(alertCycleDaysInput.value || '15', 10) + 1));
+  syncAlertPresetHighlight();
+});
+
+alertCycleDaysInput.addEventListener('input', syncAlertPresetHighlight);
+
+cyclePresetBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    alertCycleDaysInput.value = btn.dataset.presetDays || '15';
+    syncAlertPresetHighlight();
   });
+});
+
+closeAlertCycleBtn.addEventListener('click', () => alertCycleModal.close());
+cancelAlertCycleBtn.addEventListener('click', () => alertCycleModal.close());
+
+alertCycleForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const nextVal = clampAlertDays(alertCycleDaysInput.value, alertSettings[activeAlertCycleKey]);
+  persistAlertSettings({ ...alertSettings, [activeAlertCycleKey]: nextVal });
+  alertCycleModal.close();
+  showToast(`ตั้งค่ารอบแจ้งเตือนเป็น ${nextVal} วันแล้ว`);
 });
 
 shiftFilter.addEventListener('change', (e) => {
@@ -1243,6 +1284,7 @@ enableBackdropDismiss(lightboxModal);
 enableBackdropDismiss(confirmDeleteModal);
 enableBackdropDismiss(connectionErrorModal);
 enableBackdropDismiss(guideModal);
+enableBackdropDismiss(alertCycleModal);
 
 closeConnectionErrorBtn.addEventListener('click', () => connectionErrorModal.close());
 retryConnectionBtn.addEventListener('click', () => {

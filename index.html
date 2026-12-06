@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
   <!-- PTT Mission Graphic Background Layer -->
@@ -109,13 +109,16 @@
           <span id="trackerAirMeta" class="tracker-meta">ยังไม่มีประวัติการล้าง</span>
         </div>
         <div class="tracker-footer">
-          <span class="tracker-cycle-label">รอบแจ้งเตือน</span>
-          <div class="cycle-stepper" aria-label="ปรับจำนวนวันแจ้งเตือน STR air comp. cleaning">
-            <button type="button" class="cycle-btn" data-cycle-target="airCompDays" data-delta="-1" aria-label="ลดจำนวนวันแจ้งเตือน">−</button>
-            <input type="number" id="airCompDaysInput" class="cycle-input" min="1" max="365" value="15" aria-label="จำนวนวันแจ้งเตือน STR air comp. cleaning" />
-            <span class="cycle-unit">วัน</span>
-            <button type="button" class="cycle-btn" data-cycle-target="airCompDays" data-delta="1" aria-label="เพิ่มจำนวนวันแจ้งเตือน">+</button>
-          </div>
+          <span class="tracker-cycle-label">
+            รอบแจ้งเตือน: <strong id="airCompDaysLabel">15</strong> วัน
+          </span>
+          <button
+            type="button"
+            class="cycle-open-btn"
+            data-cycle-target="airCompDays"
+            aria-label="ตั้งค่ารอบแจ้งเตือน STR air comp. cleaning"
+            title="ตั้งค่ารอบแจ้งเตือน"
+          >+</button>
         </div>
       </div>
 
@@ -129,13 +132,16 @@
           <span id="trackerRawMeta" class="tracker-meta">ยังไม่มีประวัติการล้าง</span>
         </div>
         <div class="tracker-footer">
-          <span class="tracker-cycle-label">รอบแจ้งเตือน</span>
-          <div class="cycle-stepper" aria-label="ปรับจำนวนวันแจ้งเตือน STR raw water cleaning">
-            <button type="button" class="cycle-btn" data-cycle-target="rawWaterDays" data-delta="-1" aria-label="ลดจำนวนวันแจ้งเตือน">−</button>
-            <input type="number" id="rawWaterDaysInput" class="cycle-input" min="1" max="365" value="15" aria-label="จำนวนวันแจ้งเตือน STR raw water cleaning" />
-            <span class="cycle-unit">วัน</span>
-            <button type="button" class="cycle-btn" data-cycle-target="rawWaterDays" data-delta="1" aria-label="เพิ่มจำนวนวันแจ้งเตือน">+</button>
-          </div>
+          <span class="tracker-cycle-label">
+            รอบแจ้งเตือน: <strong id="rawWaterDaysLabel">15</strong> วัน
+          </span>
+          <button
+            type="button"
+            class="cycle-open-btn"
+            data-cycle-target="rawWaterDays"
+            aria-label="ตั้งค่ารอบแจ้งเตือน STR raw water cleaning"
+            title="ตั้งค่ารอบแจ้งเตือน"
+          >+</button>
         </div>
       </div>
     </section>
@@ -486,9 +492,62 @@
     </div>
   </dialog>
 
+  <!-- Alert Cycle Settings Modal -->
+  <dialog id="alertCycleModal" class="modal-dialog" aria-labelledby="alertCycleTitle">
+    <form id="alertCycleForm" class="modal-content modal-content-sm" method="dialog" novalidate>
+      <div class="modal-header">
+        <div>
+          <h2 id="alertCycleTitle" class="modal-title">ตั้งค่ารอบแจ้งเตือน</h2>
+          <p id="alertCycleSubtitle" class="modal-subtitle">STR air comp. cleaning</p>
+        </div>
+        <button type="button" id="closeAlertCycleBtn" class="btn-icon" aria-label="ปิดหน้าต่าง">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="alertCycleDaysInput" class="form-label">จำนวนวันรอบทำความสะอาด (1–365 วัน)</label>
+          <div class="cycle-modal-stepper">
+            <button type="button" id="alertCycleMinusBtn" class="cycle-modal-btn" aria-label="ลดจำนวนวัน">−</button>
+            <input
+              type="number"
+              id="alertCycleDaysInput"
+              class="form-control cycle-modal-input"
+              min="1"
+              max="365"
+              value="15"
+              required
+            />
+            <button type="button" id="alertCyclePlusBtn" class="cycle-modal-btn" aria-label="เพิ่มจำนวนวัน">+</button>
+          </div>
+        </div>
+
+        <div class="cycle-presets" aria-label="ตัวเลือกรอบแจ้งเตือนยอดนิยม">
+          <button type="button" class="cycle-preset-btn" data-preset-days="7">7 วัน</button>
+          <button type="button" class="cycle-preset-btn" data-preset-days="10">10 วัน</button>
+          <button type="button" class="cycle-preset-btn" data-preset-days="15">15 วัน</button>
+          <button type="button" class="cycle-preset-btn" data-preset-days="30">30 วัน</button>
+        </div>
+
+        <p class="cycle-help-text">
+          ระบบจะแสดงสีเหลือง (ใกล้ครบกำหนด) เมื่อถึง 70% ของรอบ และสีแดงเมื่อครบหรือเกินกำหนด (ซิงก์ออนไลน์ทุกเครื่อง)
+        </p>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="cancelAlertCycleBtn" class="btn btn-secondary">ยกเลิก</button>
+        <button type="submit" id="saveAlertCycleBtn" class="btn btn-primary">บันทึก</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="app.js?v=7"></script>
+  <script type="module" src="app.js?v=8"></script>
 </body>
 </html>

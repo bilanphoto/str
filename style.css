@@ -496,76 +496,115 @@ body {
 }
 
 .tracker-cycle-label {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
-.cycle-stepper {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background-color: var(--bg-subtle);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-full);
-  padding: 2px 4px;
-}
-
-.cycle-btn {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: none;
-  background-color: #ffffff;
+.tracker-cycle-label strong {
   color: var(--primary-text);
-  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.cycle-open-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(15, 118, 110, 0.28);
+  background-color: var(--primary-soft);
+  color: var(--primary-text);
+  font-size: 1.1rem;
   font-weight: 700;
   line-height: 1;
   display: inline-grid;
   place-items: center;
   cursor: pointer;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
-  transition: background-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
 }
 
-.cycle-btn:hover {
+.cycle-open-btn:hover {
   background-color: var(--primary);
   color: #ffffff;
+  border-color: var(--primary);
 }
 
-.cycle-btn:active {
+.cycle-open-btn:active {
   transform: scale(0.94);
 }
 
-.cycle-input {
-  width: 38px;
-  border: none;
-  background: transparent;
-  text-align: center;
-  font-family: inherit;
-  font-size: 0.84rem;
-  font-weight: 700;
+.modal-content-sm {
+  width: 420px;
+}
+
+.cycle-modal-stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cycle-modal-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-subtle);
   color: var(--text-primary);
-  padding: 0;
-  -moz-appearance: textfield;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.cycle-input::-webkit-outer-spin-button,
-.cycle-input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
+.cycle-modal-btn:hover {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
 }
 
-.cycle-input:focus {
-  outline: none;
-  color: var(--primary);
+.cycle-modal-input {
+  text-align: center;
+  font-size: 1.2rem;
+  font-weight: 700;
+  height: 44px;
 }
 
-.cycle-unit {
-  font-size: 0.76rem;
-  font-weight: 600;
+.cycle-presets {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cycle-preset-btn {
+  flex: 1 1 auto;
+  padding: 7px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-color);
+  background-color: var(--bg-subtle);
   color: var(--text-secondary);
-  margin-right: 3px;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cycle-preset-btn:hover,
+.cycle-preset-btn.is-active {
+  background-color: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-text);
+}
+
+.cycle-help-text {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.5;
 }
 
 /* ===========================
