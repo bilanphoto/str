@@ -4,6 +4,7 @@ import {
   collection,
   addDoc,
   updateDoc,
+  setDoc,
   deleteDoc,
   doc,
   onSnapshot,
@@ -31,6 +32,13 @@ const CLOUDINARY_CONFIG = {
 };
 
 const COLLECTION_NAME = 'str_cleaning_records';
+const SETTINGS_COLLECTION = 'str_cleaning_settings';
+const SETTINGS_DOC_ID = 'alerts';
+const ALERT_SETTINGS_STORAGE_KEY = 'str_cleaning_alert_days_v1';
+const DEFAULT_ALERT_DAYS = {
+  airCompDays: 15,
+  rawWaterDays: 15,
+};
 const TYPE_AIR_COMP = 'STR air comp. cleaning';
 const TYPE_RAW_WATER = 'STR raw water cleaning';
 const TYPE_OTHER = 'Other';
@@ -41,6 +49,7 @@ const LAST_SHIFT_KEY = 'str_cleaning_last_shift';
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const recordsRef = collection(db, COLLECTION_NAME);
+const alertSettingsRef = doc(db, SETTINGS_COLLECTION, SETTINGS_DOC_ID);
 
 // ===========================
 // DOM Elements
@@ -68,6 +77,9 @@ const trackerRawWater = document.getElementById('trackerRawWater');
 const trackerRawStatus = document.getElementById('trackerRawStatus');
 const trackerRawDays = document.getElementById('trackerRawDays');
 const trackerRawMeta = document.getElementById('trackerRawMeta');
+const airCompDaysInput = document.getElementById('airCompDaysInput');
+const rawWaterDaysInput = document.getElementById('rawWaterDaysInput');
+const cycleBtns = document.querySelectorAll('.cycle-btn');
 
 // Print Header
 const printDateText = document.getElementById('printDateText');
@@ -139,6 +151,7 @@ const toastEl = document.getElementById('toast');
 // State
 // ===========================
 let records = [];
+let alertSettings = loadLocalAlertSettings();
 let currentFilter = 'all';
 let currentShiftFilter = 'all';
 let currentDateFrom = '';
@@ -148,7 +161,62 @@ let draftImages = []; // { name, url, publicId, blob, isUploaded }
 let pendingDeleteId = null;
 let isSaving = false;
 let toastTimer = null;
+let saveSettingsTimer = null;
 let unsubscribeRecords = null;
+let unsubscribeSettings = null;
+
+function clampAlertDays(val, fallback = 15) {
+  const num = parseInt(val, 10);
+  if (Number.isNaN(num)) return fallback;
+  return Math.min(365, Math.max(1, num));
+}
+
+function loadLocalAlertSettings() {
+  try {
+    const raw = localStorage.getItem(ALERT_SETTINGS_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_ALERT_DAYS };
+    const parsed = JSON.parse(raw);
+    return {
+      airCompDays: clampAlertDays(parsed.airCompDays, DEFAULT_ALERT_DAYS.airCompDays),
+      rawWaterDays: clampAlertDays(parsed.rawWaterDays, DEFAULT_ALERT_DAYS.rawWaterDays),
+    };
+  } catch {
+    return { ...DEFAULT_ALERT_DAYS };
+  }
+}
+
+function persistAlertSettings(nextSettings) {
+  alertSettings = {
+    airCompDays: clampAlertDays(nextSettings.airCompDays, DEFAULT_ALERT_DAYS.airCompDays),
+    rawWaterDays: clampAlertDays(nextSettings.rawWaterDays, DEFAULT_ALERT_DAYS.rawWaterDays),
+  };
+  airCompDaysInput.value = String(alertSettings.airCompDays);
+  rawWaterDaysInput.value = String(alertSettings.rawWaterDays);
+
+  try {
+    localStorage.setItem(ALERT_SETTINGS_STORAGE_KEY, JSON.stringify(alertSettings));
+  } catch {
+    // Ignore storage errors
+  }
+
+  updateTrackers();
+
+  clearTimeout(saveSettingsTimer);
+  saveSettingsTimer = setTimeout(async () => {
+    try {
+      await setDoc(
+        alertSettingsRef,
+        {
+          ...alertSettings,
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+    } catch (err) {
+      console.error('Failed to sync alert settings:', err);
+    }
+  }, 350);
+}
 
 // ===========================
 // Utility Helpers
@@ -330,7 +398,7 @@ function getDaysSince(isoDate) {
   return Math.floor((today - target) / 86400000);
 }
 
-function updateTrackerCard(type, cardEl, statusEl, daysEl, metaEl) {
+function updateTrackerCard(type, dueDays, cardEl, statusEl, daysEl, metaEl) {
   cardEl.classList.toggle('is-selected', currentFilter === type);
   const matching = records
     .filter((r) => r.type === type && r.date)
@@ -352,31 +420,32 @@ function updateTrackerCard(type, cardEl, statusEl, daysEl, metaEl) {
 
   const latest = matching[0];
   const diffDays = getDaysSince(latest.date);
+  const warnThreshold = Math.max(1, Math.ceil(dueDays * 0.7));
 
   if (diffDays === null) {
     statusEl.classList.add('is-empty');
     statusEl.textContent = 'ไม่ทราบวันที่';
     daysEl.textContent = '-';
-  } else if (diffDays <= 0) {
-    statusEl.classList.add('is-ok');
-    statusEl.textContent = 'ปกติ';
-    daysEl.textContent = 'ล้างวันนี้';
-  } else if (diffDays === 1) {
-    statusEl.classList.add('is-ok');
-    statusEl.textContent = 'ปกติ';
-    daysEl.textContent = 'เมื่อวาน (1 วันที่แล้ว)';
-  } else if (diffDays <= 14) {
-    statusEl.classList.add('is-ok');
-    statusEl.textContent = 'ปกติ';
-    daysEl.textContent = `${diffDays} วันที่แล้ว`;
-  } else if (diffDays < 30) {
-    statusEl.classList.add('is-warn');
-    statusEl.textContent = 'ใกล้ครบกำหนด';
-    daysEl.textContent = `${diffDays} วันที่แล้ว`;
   } else {
-    statusEl.classList.add('is-overdue');
-    statusEl.textContent = 'เกิน 30 วัน';
-    daysEl.textContent = `${diffDays} วันที่แล้ว`;
+    if (diffDays <= 0) {
+      daysEl.textContent = 'ล้างวันนี้';
+    } else if (diffDays === 1) {
+      daysEl.textContent = 'เมื่อวาน (1 วันที่แล้ว)';
+    } else {
+      daysEl.textContent = `${diffDays} วันที่แล้ว`;
+    }
+
+    if (diffDays >= dueDays) {
+      statusEl.classList.add('is-overdue');
+      statusEl.textContent = diffDays === dueDays ? `ครบกำหนด ${dueDays} วัน` : `เกินกำหนด (${dueDays} วัน)`;
+    } else if (diffDays >= warnThreshold) {
+      const remain = dueDays - diffDays;
+      statusEl.classList.add('is-warn');
+      statusEl.textContent = `ใกล้ครบ (อีก ${remain} วัน)`;
+    } else {
+      statusEl.classList.add('is-ok');
+      statusEl.textContent = 'ปกติ';
+    }
   }
 
   const byText = latest.operator ? `โดย ${latest.operator}` : '';
@@ -385,8 +454,10 @@ function updateTrackerCard(type, cardEl, statusEl, daysEl, metaEl) {
 }
 
 function updateTrackers() {
-  updateTrackerCard(TYPE_AIR_COMP, trackerAirComp, trackerAirStatus, trackerAirDays, trackerAirMeta);
-  updateTrackerCard(TYPE_RAW_WATER, trackerRawWater, trackerRawStatus, trackerRawDays, trackerRawMeta);
+  airCompDaysInput.value = String(alertSettings.airCompDays);
+  rawWaterDaysInput.value = String(alertSettings.rawWaterDays);
+  updateTrackerCard(TYPE_AIR_COMP, alertSettings.airCompDays, trackerAirComp, trackerAirStatus, trackerAirDays, trackerAirMeta);
+  updateTrackerCard(TYPE_RAW_WATER, alertSettings.rawWaterDays, trackerRawWater, trackerRawStatus, trackerRawDays, trackerRawMeta);
 }
 
 function updateClearFiltersVisibility() {
@@ -979,6 +1050,33 @@ function startRealtimeSync() {
       showConnectionError(err?.code || err?.message || '');
     }
   );
+
+  if (typeof unsubscribeSettings === 'function') {
+    unsubscribeSettings();
+    unsubscribeSettings = null;
+  }
+
+  unsubscribeSettings = onSnapshot(
+    alertSettingsRef,
+    (snap) => {
+      if (snap.exists()) {
+        const data = snap.data();
+        alertSettings = {
+          airCompDays: clampAlertDays(data.airCompDays, DEFAULT_ALERT_DAYS.airCompDays),
+          rawWaterDays: clampAlertDays(data.rawWaterDays, DEFAULT_ALERT_DAYS.rawWaterDays),
+        };
+        try {
+          localStorage.setItem(ALERT_SETTINGS_STORAGE_KEY, JSON.stringify(alertSettings));
+        } catch {
+          // Ignore storage errors
+        }
+        updateTrackers();
+      }
+    },
+    (err) => {
+      console.warn('Alert settings sync skipped:', err?.code || err);
+    }
+  );
 }
 
 // ===========================
@@ -1029,12 +1127,52 @@ function setTypeFilter(typeValue) {
   renderTable();
 }
 
-trackerAirComp.addEventListener('click', () => {
+trackerAirComp.addEventListener('click', (e) => {
+  if (e.target.closest('.cycle-stepper')) return;
   setTypeFilter(currentFilter === TYPE_AIR_COMP ? 'all' : TYPE_AIR_COMP);
 });
 
-trackerRawWater.addEventListener('click', () => {
+trackerAirComp.addEventListener('keydown', (e) => {
+  if (e.target.closest('.cycle-stepper')) return;
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    setTypeFilter(currentFilter === TYPE_AIR_COMP ? 'all' : TYPE_AIR_COMP);
+  }
+});
+
+trackerRawWater.addEventListener('click', (e) => {
+  if (e.target.closest('.cycle-stepper')) return;
   setTypeFilter(currentFilter === TYPE_RAW_WATER ? 'all' : TYPE_RAW_WATER);
+});
+
+trackerRawWater.addEventListener('keydown', (e) => {
+  if (e.target.closest('.cycle-stepper')) return;
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    setTypeFilter(currentFilter === TYPE_RAW_WATER ? 'all' : TYPE_RAW_WATER);
+  }
+});
+
+cycleBtns.forEach((btn) => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const key = btn.dataset.cycleTarget;
+    const delta = parseInt(btn.dataset.delta || '0', 10);
+    if (!key || !delta) return;
+    const nextVal = clampAlertDays((alertSettings[key] || 15) + delta);
+    persistAlertSettings({ ...alertSettings, [key]: nextVal });
+  });
+});
+
+[
+  { el: airCompDaysInput, key: 'airCompDays' },
+  { el: rawWaterDaysInput, key: 'rawWaterDays' },
+].forEach(({ el, key }) => {
+  el.addEventListener('click', (e) => e.stopPropagation());
+  el.addEventListener('change', () => {
+    const nextVal = clampAlertDays(el.value, alertSettings[key]);
+    persistAlertSettings({ ...alertSettings, [key]: nextVal });
+  });
 });
 
 shiftFilter.addEventListener('change', (e) => {

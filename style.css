@@ -485,6 +485,89 @@ body {
   color: var(--text-secondary);
 }
 
+.tracker-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(226, 232, 240, 0.85);
+}
+
+.tracker-cycle-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.cycle-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-full);
+  padding: 2px 4px;
+}
+
+.cycle-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  background-color: #ffffff;
+  color: var(--primary-text);
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  transition: background-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+}
+
+.cycle-btn:hover {
+  background-color: var(--primary);
+  color: #ffffff;
+}
+
+.cycle-btn:active {
+  transform: scale(0.94);
+}
+
+.cycle-input {
+  width: 38px;
+  border: none;
+  background: transparent;
+  text-align: center;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  padding: 0;
+  -moz-appearance: textfield;
+}
+
+.cycle-input::-webkit-outer-spin-button,
+.cycle-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.cycle-input:focus {
+  outline: none;
+  color: var(--primary);
+}
+
+.cycle-unit {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-right: 3px;
+}
+
 /* ===========================
    Toolbar (Filters & Search)
    =========================== */

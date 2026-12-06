@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=7" />
 </head>
 <body>
   <!-- PTT Mission Graphic Background Layer -->
@@ -99,7 +99,7 @@
 
     <!-- Last Cleaned Tracker Cards -->
     <section class="tracker-grid" aria-label="สรุปรอบทำความสะอาดล่าสุด">
-      <button type="button" class="tracker-card" id="trackerAirComp" data-tracker-type="STR air comp. cleaning">
+      <div class="tracker-card" id="trackerAirComp" data-tracker-type="STR air comp. cleaning" role="button" tabindex="0">
         <div class="tracker-top">
           <span class="tracker-label">STR air comp. cleaning</span>
           <span id="trackerAirStatus" class="tracker-status is-empty">ยังไม่มีข้อมูล</span>
@@ -108,9 +108,18 @@
           <span id="trackerAirDays" class="tracker-days">-</span>
           <span id="trackerAirMeta" class="tracker-meta">ยังไม่มีประวัติการล้าง</span>
         </div>
-      </button>
+        <div class="tracker-footer">
+          <span class="tracker-cycle-label">รอบแจ้งเตือน</span>
+          <div class="cycle-stepper" aria-label="ปรับจำนวนวันแจ้งเตือน STR air comp. cleaning">
+            <button type="button" class="cycle-btn" data-cycle-target="airCompDays" data-delta="-1" aria-label="ลดจำนวนวันแจ้งเตือน">−</button>
+            <input type="number" id="airCompDaysInput" class="cycle-input" min="1" max="365" value="15" aria-label="จำนวนวันแจ้งเตือน STR air comp. cleaning" />
+            <span class="cycle-unit">วัน</span>
+            <button type="button" class="cycle-btn" data-cycle-target="airCompDays" data-delta="1" aria-label="เพิ่มจำนวนวันแจ้งเตือน">+</button>
+          </div>
+        </div>
+      </div>
 
-      <button type="button" class="tracker-card" id="trackerRawWater" data-tracker-type="STR raw water cleaning">
+      <div class="tracker-card" id="trackerRawWater" data-tracker-type="STR raw water cleaning" role="button" tabindex="0">
         <div class="tracker-top">
           <span class="tracker-label">STR raw water cleaning</span>
           <span id="trackerRawStatus" class="tracker-status is-empty">ยังไม่มีข้อมูล</span>
@@ -119,7 +128,16 @@
           <span id="trackerRawDays" class="tracker-days">-</span>
           <span id="trackerRawMeta" class="tracker-meta">ยังไม่มีประวัติการล้าง</span>
         </div>
-      </button>
+        <div class="tracker-footer">
+          <span class="tracker-cycle-label">รอบแจ้งเตือน</span>
+          <div class="cycle-stepper" aria-label="ปรับจำนวนวันแจ้งเตือน STR raw water cleaning">
+            <button type="button" class="cycle-btn" data-cycle-target="rawWaterDays" data-delta="-1" aria-label="ลดจำนวนวันแจ้งเตือน">−</button>
+            <input type="number" id="rawWaterDaysInput" class="cycle-input" min="1" max="365" value="15" aria-label="จำนวนวันแจ้งเตือน STR raw water cleaning" />
+            <span class="cycle-unit">วัน</span>
+            <button type="button" class="cycle-btn" data-cycle-target="rawWaterDays" data-delta="1" aria-label="เพิ่มจำนวนวันแจ้งเตือน">+</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- Summary & Filter Toolbar -->
@@ -471,6 +489,6 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="app.js?v=6"></script>
+  <script type="module" src="app.js?v=7"></script>
 </body>
 </html>
