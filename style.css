@@ -488,22 +488,59 @@ body {
 /* ===========================
    Toolbar (Filters & Search)
    =========================== */
+.toolbar-wrap {
+  margin-bottom: 16px;
+}
+
 .toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
 }
 
-.toolbar-controls {
+.toolbar-left {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  flex: 1 1 auto;
-  justify-content: flex-end;
+}
+
+.btn-filter-toggle .toggle-chevron {
+  width: 15px;
+  height: 15px;
+  margin-left: 2px;
+  transition: transform 0.2s ease;
+}
+
+.btn-filter-toggle[aria-expanded="true"] .toggle-chevron {
+  transform: rotate(180deg);
+}
+
+.extra-filters-panel {
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background-color: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 10px 26px -8px rgba(15, 23, 42, 0.12),
+    0 3px 8px -2px rgba(15, 23, 42, 0.06),
+    0 0 0 1px rgba(148, 163, 184, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.extra-filters-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .toolbar-select,
@@ -1359,6 +1396,7 @@ body {
   .ptt-mission-bg,
   .app-header,
   .tracker-grid,
+  .toolbar-wrap,
   .toolbar,
   .col-actions,
   .toast,

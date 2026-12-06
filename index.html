@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <!-- PTT Mission Graphic Background Layer -->
@@ -123,35 +123,26 @@
     </section>
 
     <!-- Summary & Filter Toolbar -->
-    <section class="toolbar" aria-label="ตัวกรองและค้นหาข้อมูล">
-      <div class="stats-pills">
-        <button type="button" class="filter-pill is-active" data-filter="all">
-          ทั้งหมด <span id="countAll" class="pill-badge">0</span>
-        </button>
-        <button type="button" class="filter-pill" data-filter="STR air comp. cleaning">
-          STR air comp. cleaning <span id="countAirComp" class="pill-badge">0</span>
-        </button>
-        <button type="button" class="filter-pill" data-filter="STR raw water cleaning">
-          STR raw water cleaning <span id="countRawWater" class="pill-badge">0</span>
-        </button>
-        <button type="button" class="filter-pill" data-filter="Other">
-          Other <span id="countOther" class="pill-badge">0</span>
-        </button>
-      </div>
+    <section class="toolbar-wrap" aria-label="ตัวกรองและค้นหาข้อมูล">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button
+            type="button"
+            id="toggleFiltersBtn"
+            class="filter-pill is-active btn-filter-toggle"
+            aria-expanded="false"
+            aria-controls="extraFiltersPanel"
+          >
+            <span>ทั้งหมด</span>
+            <span id="countAll" class="pill-badge">0</span>
+            <svg class="toggle-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
 
-      <div class="toolbar-controls">
-        <select id="shiftFilter" class="toolbar-select" aria-label="กรองตาม Shift">
-          <option value="all">ทุก Shift</option>
-          <option value="A">Shift A</option>
-          <option value="B">Shift B</option>
-          <option value="C">Shift C</option>
-          <option value="D">Shift D</option>
-        </select>
-
-        <div class="date-range-group" aria-label="กรองตามช่วงวันที่">
-          <input type="date" id="dateFromFilter" class="toolbar-date" aria-label="ตั้งแต่วันที่" title="ตั้งแต่วันที่" />
-          <span class="date-range-sep" aria-hidden="true">–</span>
-          <input type="date" id="dateToFilter" class="toolbar-date" aria-label="ถึงวันที่" title="ถึงวันที่" />
+          <button type="button" id="clearFiltersBtn" class="btn btn-clear-filters is-hidden" title="ล้างตัวกรองทั้งหมด">
+            ล้างตัวกรอง
+          </button>
         </div>
 
         <div class="search-box">
@@ -166,10 +157,40 @@
             aria-label="ค้นหาข้อมูล"
           />
         </div>
+      </div>
 
-        <button type="button" id="clearFiltersBtn" class="btn btn-clear-filters is-hidden" title="ล้างตัวกรองทั้งหมด">
-          ล้างตัวกรอง
-        </button>
+      <!-- Collapsible Extra Filters Panel (hidden by default) -->
+      <div id="extraFiltersPanel" class="extra-filters-panel is-hidden">
+        <div class="stats-pills">
+          <button type="button" class="filter-pill is-active" data-filter="all">
+            ทุกประเภท
+          </button>
+          <button type="button" class="filter-pill" data-filter="STR air comp. cleaning">
+            STR air comp. cleaning <span id="countAirComp" class="pill-badge">0</span>
+          </button>
+          <button type="button" class="filter-pill" data-filter="STR raw water cleaning">
+            STR raw water cleaning <span id="countRawWater" class="pill-badge">0</span>
+          </button>
+          <button type="button" class="filter-pill" data-filter="Other">
+            Other <span id="countOther" class="pill-badge">0</span>
+          </button>
+        </div>
+
+        <div class="extra-filters-controls">
+          <select id="shiftFilter" class="toolbar-select" aria-label="กรองตาม Shift">
+            <option value="all">ทุก Shift</option>
+            <option value="A">Shift A</option>
+            <option value="B">Shift B</option>
+            <option value="C">Shift C</option>
+            <option value="D">Shift D</option>
+          </select>
+
+          <div class="date-range-group" aria-label="กรองตามช่วงวันที่">
+            <input type="date" id="dateFromFilter" class="toolbar-date" aria-label="ตั้งแต่วันที่" title="ตั้งแต่วันที่" />
+            <span class="date-range-sep" aria-hidden="true">–</span>
+            <input type="date" id="dateToFilter" class="toolbar-date" aria-label="ถึงวันที่" title="ถึงวันที่" />
+          </div>
+        </div>
       </div>
     </section>
 
@@ -450,6 +471,6 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="app.js?v=5"></script>
+  <script type="module" src="app.js?v=6"></script>
 </body>
 </html>

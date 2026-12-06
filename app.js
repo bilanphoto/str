@@ -51,11 +51,13 @@ const openAddModalBtn = document.getElementById('openAddModalBtn');
 const emptyAddBtn = document.getElementById('emptyAddBtn');
 const exportCsvBtn = document.getElementById('exportCsvBtn');
 const searchInput = document.getElementById('searchInput');
+const toggleFiltersBtn = document.getElementById('toggleFiltersBtn');
+const extraFiltersPanel = document.getElementById('extraFiltersPanel');
 const shiftFilter = document.getElementById('shiftFilter');
 const dateFromFilter = document.getElementById('dateFromFilter');
 const dateToFilter = document.getElementById('dateToFilter');
 const clearFiltersBtn = document.getElementById('clearFiltersBtn');
-const filterPills = document.querySelectorAll('.filter-pill');
+const filterPills = document.querySelectorAll('#extraFiltersPanel .filter-pill');
 
 // Tracker Cards
 const trackerAirComp = document.getElementById('trackerAirComp');
@@ -1013,6 +1015,11 @@ printPdfBtn.addEventListener('click', printPdfReport);
 openAddModalBtn.addEventListener('click', openAddModal);
 emptyAddBtn.addEventListener('click', openAddModal);
 exportCsvBtn.addEventListener('click', exportCSV);
+
+toggleFiltersBtn.addEventListener('click', () => {
+  const isHidden = extraFiltersPanel.classList.toggle('is-hidden');
+  toggleFiltersBtn.setAttribute('aria-expanded', String(!isHidden));
+});
 
 function setTypeFilter(typeValue) {
   currentFilter = typeValue;
