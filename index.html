@@ -10,7 +10,7 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
   <!-- PTT Mission Graphic Background Layer -->
@@ -43,6 +43,24 @@
       </div>
 
       <div class="header-actions">
+        <button type="button" id="openGuideBtn" class="btn btn-secondary btn-guide" title="คู่มือการใช้งานระบบ" aria-label="คู่มือการใช้งานระบบ">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          <span>คู่มือ</span>
+        </button>
+
+        <button type="button" id="printPdfBtn" class="btn btn-secondary" title="พิมพ์รายงานหรือบันทึกเป็น PDF">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 6 2 18 2 18 9" />
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+            <rect x="6" y="14" width="12" height="8" />
+          </svg>
+          <span>พิมพ์ / PDF</span>
+        </button>
+
         <button type="button" id="exportCsvBtn" class="btn btn-secondary" title="ส่งออกไฟล์ CSV">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -65,6 +83,45 @@
       </div>
     </header>
 
+    <!-- Print-only Report Header -->
+    <div class="print-only-header" aria-hidden="true">
+      <div class="print-header-top">
+        <div>
+          <h1 class="print-title">รายงานบันทึกการทำความสะอาด STR Cleaning</h1>
+          <p class="print-subtitle">บริษัท ปตท. จำกัด (มหาชน) • ระบบบันทึกข้อมูลและติดตามงานทำความสะอาด</p>
+        </div>
+        <div class="print-meta">
+          <div id="printDateText"></div>
+          <div id="printFilterSummary"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Last Cleaned Tracker Cards -->
+    <section class="tracker-grid" aria-label="สรุปรอบทำความสะอาดล่าสุด">
+      <button type="button" class="tracker-card" id="trackerAirComp" data-tracker-type="STR air comp. cleaning">
+        <div class="tracker-top">
+          <span class="tracker-label">STR air comp. cleaning</span>
+          <span id="trackerAirStatus" class="tracker-status is-empty">ยังไม่มีข้อมูล</span>
+        </div>
+        <div class="tracker-main">
+          <span id="trackerAirDays" class="tracker-days">-</span>
+          <span id="trackerAirMeta" class="tracker-meta">ยังไม่มีประวัติการล้าง</span>
+        </div>
+      </button>
+
+      <button type="button" class="tracker-card" id="trackerRawWater" data-tracker-type="STR raw water cleaning">
+        <div class="tracker-top">
+          <span class="tracker-label">STR raw water cleaning</span>
+          <span id="trackerRawStatus" class="tracker-status is-empty">ยังไม่มีข้อมูล</span>
+        </div>
+        <div class="tracker-main">
+          <span id="trackerRawDays" class="tracker-days">-</span>
+          <span id="trackerRawMeta" class="tracker-meta">ยังไม่มีประวัติการล้าง</span>
+        </div>
+      </button>
+    </section>
+
     <!-- Summary & Filter Toolbar -->
     <section class="toolbar" aria-label="ตัวกรองและค้นหาข้อมูล">
       <div class="stats-pills">
@@ -82,17 +139,37 @@
         </button>
       </div>
 
-      <div class="search-box">
-        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="11" cy="11" r="8" />
-          <path d="m21 21-4.3-4.3" />
-        </svg>
-        <input
-          type="search"
-          id="searchInput"
-          placeholder="ค้นหาวันที่, ผู้ปฏิบัติงาน, Shift, ประเภทงาน หรือ Remark..."
-          aria-label="ค้นหาข้อมูล"
-        />
+      <div class="toolbar-controls">
+        <select id="shiftFilter" class="toolbar-select" aria-label="กรองตาม Shift">
+          <option value="all">ทุก Shift</option>
+          <option value="A">Shift A</option>
+          <option value="B">Shift B</option>
+          <option value="C">Shift C</option>
+          <option value="D">Shift D</option>
+        </select>
+
+        <div class="date-range-group" aria-label="กรองตามช่วงวันที่">
+          <input type="date" id="dateFromFilter" class="toolbar-date" aria-label="ตั้งแต่วันที่" title="ตั้งแต่วันที่" />
+          <span class="date-range-sep" aria-hidden="true">–</span>
+          <input type="date" id="dateToFilter" class="toolbar-date" aria-label="ถึงวันที่" title="ถึงวันที่" />
+        </div>
+
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            type="search"
+            id="searchInput"
+            placeholder="ค้นหาวันที่, ผู้ปฏิบัติงาน, Shift, Remark..."
+            aria-label="ค้นหาข้อมูล"
+          />
+        </div>
+
+        <button type="button" id="clearFiltersBtn" class="btn btn-clear-filters is-hidden" title="ล้างตัวกรองทั้งหมด">
+          ล้างตัวกรอง
+        </button>
       </div>
     </section>
 
@@ -212,9 +289,11 @@
               name="operator"
               class="form-control"
               placeholder="กรอกชื่อผู้ปฏิบัติงาน..."
+              list="operatorSuggestions"
               autocomplete="name"
               required
             />
+            <datalist id="operatorSuggestions"></datalist>
             <span class="field-error" id="operatorError" role="alert"></span>
           </div>
 
@@ -350,9 +429,27 @@
     </div>
   </dialog>
 
+  <!-- User Guide Infographic Modal -->
+  <dialog id="guideModal" class="lightbox-dialog guide-dialog" aria-label="คู่มือการใช้งานระบบ STR Cleaning">
+    <div class="guide-modal-content">
+      <div class="guide-modal-header">
+        <h3 class="guide-modal-title">คู่มือการใช้งานระบบ STR Cleaning</h3>
+        <button type="button" id="closeGuideBtn" class="btn-icon" aria-label="ปิดคู่มือ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div class="guide-modal-body">
+        <img src="STR_cleaning_guide.jpg" alt="Infographic คู่มือการใช้งานระบบ STR Cleaning" loading="lazy" />
+      </div>
+    </div>
+  </dialog>
+
   <!-- Toast Notification -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script type="module" src="app.js?v=3"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>

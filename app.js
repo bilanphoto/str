@@ -34,6 +34,8 @@ const COLLECTION_NAME = 'str_cleaning_records';
 const TYPE_AIR_COMP = 'STR air comp. cleaning';
 const TYPE_RAW_WATER = 'STR raw water cleaning';
 const TYPE_OTHER = 'Other';
+const LAST_OPERATOR_KEY = 'str_cleaning_last_operator';
+const LAST_SHIFT_KEY = 'str_cleaning_last_shift';
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
@@ -43,11 +45,38 @@ const recordsRef = collection(db, COLLECTION_NAME);
 // ===========================
 // DOM Elements
 // ===========================
+const openGuideBtn = document.getElementById('openGuideBtn');
+const printPdfBtn = document.getElementById('printPdfBtn');
 const openAddModalBtn = document.getElementById('openAddModalBtn');
 const emptyAddBtn = document.getElementById('emptyAddBtn');
 const exportCsvBtn = document.getElementById('exportCsvBtn');
 const searchInput = document.getElementById('searchInput');
+const shiftFilter = document.getElementById('shiftFilter');
+const dateFromFilter = document.getElementById('dateFromFilter');
+const dateToFilter = document.getElementById('dateToFilter');
+const clearFiltersBtn = document.getElementById('clearFiltersBtn');
 const filterPills = document.querySelectorAll('.filter-pill');
+
+// Tracker Cards
+const trackerAirComp = document.getElementById('trackerAirComp');
+const trackerAirStatus = document.getElementById('trackerAirStatus');
+const trackerAirDays = document.getElementById('trackerAirDays');
+const trackerAirMeta = document.getElementById('trackerAirMeta');
+const trackerRawWater = document.getElementById('trackerRawWater');
+const trackerRawStatus = document.getElementById('trackerRawStatus');
+const trackerRawDays = document.getElementById('trackerRawDays');
+const trackerRawMeta = document.getElementById('trackerRawMeta');
+
+// Print Header
+const printDateText = document.getElementById('printDateText');
+const printFilterSummary = document.getElementById('printFilterSummary');
+
+// Guide Modal
+const guideModal = document.getElementById('guideModal');
+const closeGuideBtn = document.getElementById('closeGuideBtn');
+
+// Operator Autocomplete
+const operatorSuggestions = document.getElementById('operatorSuggestions');
 
 const countAllEl = document.getElementById('countAll');
 const countAirCompEl = document.getElementById('countAirComp');
@@ -109,6 +138,9 @@ const toastEl = document.getElementById('toast');
 // ===========================
 let records = [];
 let currentFilter = 'all';
+let currentShiftFilter = 'all';
+let currentDateFrom = '';
+let currentDateTo = '';
 let currentSearch = '';
 let draftImages = []; // { name, url, publicId, blob, isUploaded }
 let pendingDeleteId = null;
@@ -272,10 +304,112 @@ function getTypeBadgeClass(type) {
   return 'is-air-comp';
 }
 
+function updateOperatorSuggestions() {
+  if (!operatorSuggestions) return;
+  const names = Array.from(
+    new Set(records.map((r) => (r.operator || '').trim()).filter(Boolean))
+  ).sort((a, b) => a.localeCompare(b, 'th'));
+
+  operatorSuggestions.innerHTML = '';
+  names.forEach((name) => {
+    const opt = document.createElement('option');
+    opt.value = name;
+    operatorSuggestions.appendChild(opt);
+  });
+}
+
+function getDaysSince(isoDate) {
+  if (!isoDate) return null;
+  const [y, m, d] = isoDate.split('-').map(Number);
+  if (!y || !m || !d) return null;
+  const target = new Date(y, m - 1, d);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.floor((today - target) / 86400000);
+}
+
+function updateTrackerCard(type, cardEl, statusEl, daysEl, metaEl) {
+  cardEl.classList.toggle('is-selected', currentFilter === type);
+  const matching = records
+    .filter((r) => r.type === type && r.date)
+    .sort((a, b) => {
+      const cmp = (b.date || '').localeCompare(a.date || '');
+      if (cmp !== 0) return cmp;
+      return (b.time || '').localeCompare(a.time || '');
+    });
+
+  statusEl.classList.remove('is-ok', 'is-warn', 'is-overdue', 'is-empty');
+
+  if (matching.length === 0) {
+    statusEl.classList.add('is-empty');
+    statusEl.textContent = 'ยังไม่มีข้อมูล';
+    daysEl.textContent = '-';
+    metaEl.textContent = 'ยังไม่มีประวัติการล้าง';
+    return;
+  }
+
+  const latest = matching[0];
+  const diffDays = getDaysSince(latest.date);
+
+  if (diffDays === null) {
+    statusEl.classList.add('is-empty');
+    statusEl.textContent = 'ไม่ทราบวันที่';
+    daysEl.textContent = '-';
+  } else if (diffDays <= 0) {
+    statusEl.classList.add('is-ok');
+    statusEl.textContent = 'ปกติ';
+    daysEl.textContent = 'ล้างวันนี้';
+  } else if (diffDays === 1) {
+    statusEl.classList.add('is-ok');
+    statusEl.textContent = 'ปกติ';
+    daysEl.textContent = 'เมื่อวาน (1 วันที่แล้ว)';
+  } else if (diffDays <= 14) {
+    statusEl.classList.add('is-ok');
+    statusEl.textContent = 'ปกติ';
+    daysEl.textContent = `${diffDays} วันที่แล้ว`;
+  } else if (diffDays < 30) {
+    statusEl.classList.add('is-warn');
+    statusEl.textContent = 'ใกล้ครบกำหนด';
+    daysEl.textContent = `${diffDays} วันที่แล้ว`;
+  } else {
+    statusEl.classList.add('is-overdue');
+    statusEl.textContent = 'เกิน 30 วัน';
+    daysEl.textContent = `${diffDays} วันที่แล้ว`;
+  }
+
+  const byText = latest.operator ? `โดย ${latest.operator}` : '';
+  const shiftText = latest.shift ? ` (Shift ${latest.shift})` : '';
+  metaEl.textContent = `ล่าสุด ${formatDateDisplay(latest.date)} ${byText}${shiftText}`.trim();
+}
+
+function updateTrackers() {
+  updateTrackerCard(TYPE_AIR_COMP, trackerAirComp, trackerAirStatus, trackerAirDays, trackerAirMeta);
+  updateTrackerCard(TYPE_RAW_WATER, trackerRawWater, trackerRawStatus, trackerRawDays, trackerRawMeta);
+}
+
+function updateClearFiltersVisibility() {
+  const hasFilter =
+    currentFilter !== 'all' ||
+    currentShiftFilter !== 'all' ||
+    Boolean(currentDateFrom) ||
+    Boolean(currentDateTo) ||
+    Boolean(currentSearch.trim());
+  clearFiltersBtn.classList.toggle('is-hidden', !hasFilter);
+}
+
 function getFilteredRecords() {
   const q = currentSearch.trim().toLowerCase();
   return records.filter((rec) => {
     if (currentFilter !== 'all' && rec.type !== currentFilter) {
+      return false;
+    }
+    if (currentShiftFilter !== 'all' && rec.shift !== currentShiftFilter) {
+      return false;
+    }
+    if (currentDateFrom && (!rec.date || rec.date < currentDateFrom)) {
+      return false;
+    }
+    if (currentDateTo && (!rec.date || rec.date > currentDateTo)) {
       return false;
     }
     if (!q) return true;
@@ -300,6 +434,9 @@ function getFilteredRecords() {
 
 function renderTable() {
   updateCounts();
+  updateTrackers();
+  updateOperatorSuggestions();
+  updateClearFiltersVisibility();
   const filtered = getFilteredRecords();
 
   recordsTableBody.innerHTML = '';
@@ -537,8 +674,13 @@ function openAddModal() {
   seqInput.value = String(records.length + 1);
   dateInput.value = getTodayISO();
   timeInput.value = getCurrentTimeHHMM();
-  operatorInput.value = '';
-  shiftSelect.value = 'A';
+  try {
+    operatorInput.value = localStorage.getItem(LAST_OPERATOR_KEY) || '';
+    shiftSelect.value = localStorage.getItem(LAST_SHIFT_KEY) || 'A';
+  } catch {
+    operatorInput.value = '';
+    shiftSelect.value = 'A';
+  }
   typeSelect.value = TYPE_AIR_COMP;
   otherTypeInput.value = '';
   remarkInput.value = '';
@@ -721,6 +863,14 @@ async function handleFormSubmit(event) {
       });
     }
 
+    // Remember operator & shift for faster next entry
+    try {
+      localStorage.setItem(LAST_OPERATOR_KEY, operatorVal);
+      localStorage.setItem(LAST_SHIFT_KEY, shiftVal);
+    } catch {
+      // Ignore storage quota / private mode errors
+    }
+
     setSaveButtonState(false, 'Save');
     recordModal.close();
     showToast(editingId ? 'แก้ไขข้อมูลเรียบร้อยแล้ว' : 'บันทึกข้อมูลขึ้น Cloud เรียบร้อยแล้ว');
@@ -830,11 +980,82 @@ function startRealtimeSync() {
 }
 
 // ===========================
+// Print / Export PDF Report
+// ===========================
+function printPdfReport() {
+  const filtered = getFilteredRecords();
+  if (filtered.length === 0) {
+    showToast('ยังไม่มีข้อมูลสำหรับพิมพ์รายงาน');
+    return;
+  }
+
+  const now = new Date();
+  printDateText.textContent = `วันที่พิมพ์: ${formatDateDisplay(getTodayISO())} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} น.`;
+
+  const parts = [];
+  if (currentFilter !== 'all') parts.push(`ประเภท: ${currentFilter}`);
+  if (currentShiftFilter !== 'all') parts.push(`Shift: ${currentShiftFilter}`);
+  if (currentDateFrom || currentDateTo) {
+    parts.push(`ช่วงวันที่: ${currentDateFrom ? formatDateDisplay(currentDateFrom) : '...'} – ${currentDateTo ? formatDateDisplay(currentDateTo) : '...'}`);
+  }
+  parts.push(`รวม ${filtered.length} รายการ`);
+  printFilterSummary.textContent = parts.join(' • ');
+
+  window.print();
+}
+
+// ===========================
 // Event Listeners
 // ===========================
+openGuideBtn.addEventListener('click', () => guideModal.showModal());
+closeGuideBtn.addEventListener('click', () => guideModal.close());
+printPdfBtn.addEventListener('click', printPdfReport);
 openAddModalBtn.addEventListener('click', openAddModal);
 emptyAddBtn.addEventListener('click', openAddModal);
 exportCsvBtn.addEventListener('click', exportCSV);
+
+function setTypeFilter(typeValue) {
+  currentFilter = typeValue;
+  filterPills.forEach((p) => {
+    p.classList.toggle('is-active', (p.dataset.filter || 'all') === typeValue);
+  });
+  renderTable();
+}
+
+trackerAirComp.addEventListener('click', () => {
+  setTypeFilter(currentFilter === TYPE_AIR_COMP ? 'all' : TYPE_AIR_COMP);
+});
+
+trackerRawWater.addEventListener('click', () => {
+  setTypeFilter(currentFilter === TYPE_RAW_WATER ? 'all' : TYPE_RAW_WATER);
+});
+
+shiftFilter.addEventListener('change', (e) => {
+  currentShiftFilter = e.target.value;
+  renderTable();
+});
+
+dateFromFilter.addEventListener('change', (e) => {
+  currentDateFrom = e.target.value;
+  renderTable();
+});
+
+dateToFilter.addEventListener('change', (e) => {
+  currentDateTo = e.target.value;
+  renderTable();
+});
+
+clearFiltersBtn.addEventListener('click', () => {
+  currentShiftFilter = 'all';
+  currentDateFrom = '';
+  currentDateTo = '';
+  currentSearch = '';
+  shiftFilter.value = 'all';
+  dateFromFilter.value = '';
+  dateToFilter.value = '';
+  searchInput.value = '';
+  setTypeFilter('all');
+});
 
 closeModalBtn.addEventListener('click', closeRecordModal);
 cancelModalBtn.addEventListener('click', closeRecordModal);
@@ -876,6 +1097,7 @@ enableBackdropDismiss(recordModal);
 enableBackdropDismiss(lightboxModal);
 enableBackdropDismiss(confirmDeleteModal);
 enableBackdropDismiss(connectionErrorModal);
+enableBackdropDismiss(guideModal);
 
 closeConnectionErrorBtn.addEventListener('click', () => connectionErrorModal.close());
 retryConnectionBtn.addEventListener('click', () => {
@@ -889,10 +1111,7 @@ window.addEventListener('offline', () => {
 
 filterPills.forEach((pill) => {
   pill.addEventListener('click', () => {
-    filterPills.forEach((p) => p.classList.remove('is-active'));
-    pill.classList.add('is-active');
-    currentFilter = pill.dataset.filter || 'all';
-    renderTable();
+    setTypeFilter(pill.dataset.filter || 'all');
   });
 });
 
